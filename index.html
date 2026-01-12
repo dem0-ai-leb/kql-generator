@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KQL IOC Query Generator - Advanced</title>
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f5;
+            --bg-tertiary: #e5e5e5;
+            --text-primary: #1a1a1a;
+            --text-secondary: #4a4a4a;
+            --text-muted: #8a8a8a;
+            --border-color: #d0d0d0;
+            --accent-primary: #00d26a;
+            --accent-secondary: #00b359;
+            --success: #00d26a;
+            --warning: #ffb800;
+            --danger: #ff4444;
+            --info: #00d26a;
+            --code-bg: #0a0a0a;
+            --code-text: #00ff88;
+            --gradient-primary: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            --gradient-header: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.15);
+            --shadow-lg: 0 20px 60px rgba(0,0,0,0.4);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #141414;
+            --bg-tertiary: #1f1f1f;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --text-muted: #606060;
+            --border-color: #2a2a2a;
+            --code-bg: #000000;
+            --code-text: #00ff88;
+            --gradient-primary: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+            --gradient-header: linear-gradient(135deg, #000000 0%, #0a0a0a 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--gradient-primary);
+            min-height: 100vh;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: var(--bg-primary);
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
+
+        .header {
+            background: var(--gradient-header);
+            color: white;
+            padding: 25px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header-left p {
+            opacity: 0.9;
+            font-size: 13px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .theme-toggle {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .history-toggle {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .history-toggle:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .content {
+            padding: 25px 30px;
+            color: var(--text-primary);
+        }
+
+        /* Control Grid - Top Section */
+        .control-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-primary);
+            font-size: 13px;
+        }
+
+        select, input[type="text"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 13px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+
+        /* Toolbar */
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+        }
+
+        .toolbar-btn {
+            padding: 8px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .toolbar-btn:hover {
+            background: var(--bg-tertiary);
+            transform: translateY(-1px);
+        }
+
+        .toolbar-btn.active {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+
+        .toolbar-separator {
+            width: 1px;
+            background: var(--border-color);
+            margin: 0 5px;
+        }
+
+        /* Query Info */
+        .query-info {
+            background: #f0fff5;
+            border-left: 4px solid var(--info);
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #0a5c36;
+        }
+
+        [data-theme="dark"] .query-info {
+            background: #0a1f0f;
+            color: #00ff88;
+        }
+
+        /* Detection Banner */
+        .detection-banner {
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+            border: 2px solid #00d26a;
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-bottom: 12px;
+            display: none;
+        }
+
+        [data-theme="dark"] .detection-banner {
+            background: linear-gradient(135deg, #1a1a1a 0%, #141414 100%);
+        }
+
+        .detection-banner.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .detection-banner h4 {
+            color: #1a1a1a;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        [data-theme="dark"] .detection-banner h4 {
+            color: #00ff88;
+        }
+
+        .detection-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .detection-chip {
+            background: #f5f5f5;
+            border: 1px solid #888;
+            border-radius: 20px;
+            padding: 3px 10px;
+            font-size: 11px;
+            color: #333;
+        }
+
+        .detection-chip.primary {
+            background: #1a1a1a;
+            color: #00ff88;
+            font-weight: 600;
+            border-color: #00d26a;
+        }
+
+        .detection-chip.warning {
+            background: #fff5f5;
+            border-color: var(--danger);
+            color: #cc0000;
+        }
+
+        .detection-chip.info {
+            background: #f0fff5;
+            border-color: var(--success);
+            color: #0a5c36;
+        }
+
+        .detection-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn-suggest {
+            background: #1a1a1a;
+            color: #00ff88;
+            border: 1px solid #00d26a;
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-suggest:hover {
+            background: #00d26a;
+            color: #000;
+            transform: translateY(-1px);
+        }
+
+        .btn-suggest.secondary {
+            background: #f5f5f5;
+            color: #333;
+            border: 1px solid #888;
+        }
+
+        /* Validation Panel */
+        .validation-panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            display: none;
+        }
+
+        .validation-panel.show {
+            display: block;
+        }
+
+        .validation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .validation-header h4 {
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+
+        .validation-list {
+            max-height: 150px;
+            overflow-y: auto;
+            font-size: 11px;
+        }
+
+        .validation-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 8px;
+            border-radius: 4px;
+            margin-bottom: 4px;
+        }
+
+        .validation-item.error {
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .validation-item.warning {
+            background: #fffbeb;
+            color: #92400e;
+        }
+
+        .validation-item.info {
+            background: #f0fff5;
+            color: #0a5c36;
+        }
+
+        [data-theme="dark"] .validation-item.error {
+            background: #2a0a0a;
+            color: #ff6b6b;
+        }
+
+        [data-theme="dark"] .validation-item.warning {
+            background: #2a1a00;
+            color: #ffd000;
+        }
+
+        [data-theme="dark"] .validation-item.info {
+            background: #0a1f0f;
+            color: #00ff88;
+        }
+
+        /* Text Areas */
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 12px;
+            resize: vertical;
+            transition: border-color 0.3s;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+
+        #iocInput {
+            min-height: 180px;
+        }
+
+        #output {
+            background: var(--code-bg);
+            color: var(--code-text);
+            min-height: 280px;
+        }
+
+        /* Split Query Container */
+        .split-queries-container {
+            display: none;
+            margin-top: 15px;
+        }
+
+        .split-queries-container.show {
+            display: block;
+        }
+
+        .split-query-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .split-query-tab {
+            padding: 6px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .split-query-tab.active {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+
+        /* Button Groups */
+        .button-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-generate {
+            background: var(--gradient-primary);
+            color: white;
+            flex: 2;
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 210, 106, 0.4);
+        }
+
+        .btn-copy {
+            background: var(--success);
+            color: white;
+            flex: 1;
+        }
+
+        .btn-copy:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            flex: 1;
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .btn-clear {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #dc2626;
+        }
+
+        /* Stats Section */
+        .stats {
+            background: var(--bg-secondary);
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: none;
+        }
+
+        .stats.show {
+            display: block;
+        }
+
+        .stats strong {
+            color: var(--text-primary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .stat-item {
+            background: var(--bg-primary);
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-item .label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .stat-item .value {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--success);
+            color: white;
+            padding: 14px 20px;
+            border-radius: 6px;
+            box-shadow: var(--shadow-md);
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s;
+            z-index: 1000;
+            font-size: 13px;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .notification.error {
+            background: var(--danger);
+        }
+
+        .notification.warning {
+            background: var(--warning);
+        }
+
+        /* History Panel */
+        .history-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: var(--bg-primary);
+            box-shadow: -5px 0 20px rgba(0,0,0,0.2);
+            z-index: 1001;
+            transition: right 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .history-panel.open {
+            right: 0;
+        }
+
+        .history-header {
+            padding: 20px;
+            background: var(--gradient-header);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-header h3 {
+            font-size: 16px;
+        }
+
+        .history-close {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .history-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .history-item {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .history-item:hover {
+            border-color: var(--accent-primary);
+            transform: translateX(-3px);
+        }
+
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .history-item-type {
+            font-weight: 600;
+            font-size: 12px;
+            color: var(--accent-primary);
+        }
+
+        .history-item-time {
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .history-item-stats {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .history-item-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+        }
+
+        .history-item-actions button {
+            padding: 4px 8px;
+            font-size: 10px;
+            flex: none;
+        }
+
+        .history-empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1002;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-header {
+            padding: 20px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            color: var(--text-primary);
+            font-size: 16px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--text-muted);
+            padding: 0;
+        }
+
+        .modal-body {
+            padding: 20px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .modal-footer {
+            padding: 15px 20px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        /* Export/Import Options */
+        .export-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .export-option {
+            padding: 20px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .export-option:hover {
+            border-color: var(--accent-primary);
+            background: var(--bg-secondary);
+        }
+
+        .export-option-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .export-option-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .export-option-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Multi-table checkbox */
+        .multi-table-options {
+            margin-top: 15px;
+            padding: 15px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            display: none;
+        }
+
+        .multi-table-options.show {
+            display: block;
+        }
+
+        .multi-table-options h4 {
+            font-size: 13px;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 8px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .control-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .toolbar {
+                justify-content: center;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                flex: none !important;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="notification" id="notification">Copied to clipboard!</div>
+
+    <!-- History Panel -->
+    <div class="history-panel" id="historyPanel">
+        <div class="history-header">
+            <h3>Query History</h3>
+            <button class="history-close" onclick="toggleHistoryPanel()">x</button>
+        </div>
+        <div class="history-content" id="historyContent">
+            <div class="history-empty">No queries generated yet</div>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div class="modal-overlay" id="exportModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Export IOCs</h3>
+                <button class="modal-close" onclick="closeModal('exportModal')">x</button>
+            </div>
+            <div class="modal-body">
+                <div class="export-options">
+                    <div class="export-option" onclick="exportIOCs('json')">
+                        <div class="export-option-icon">{ }</div>
+                        <div class="export-option-label">JSON</div>
+                        <div class="export-option-desc">Structured data with metadata</div>
+                    </div>
+                    <div class="export-option" onclick="exportIOCs('csv')">
+                        <div class="export-option-icon">CSV</div>
+                        <div class="export-option-label">CSV</div>
+                        <div class="export-option-desc">Spreadsheet compatible</div>
+                    </div>
+                    <div class="export-option" onclick="exportIOCs('txt')">
+                        <div class="export-option-icon">TXT</div>
+                        <div class="export-option-label">Plain Text</div>
+                        <div class="export-option-desc">One IOC per line</div>
+                    </div>
+                    <div class="export-option" onclick="exportIOCs('stix')">
+                        <div class="export-option-icon">STIX</div>
+                        <div class="export-option-label">STIX 2.1</div>
+                        <div class="export-option-desc">Threat intel standard</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div class="modal-overlay" id="importModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Import IOCs</h3>
+                <button class="modal-close" onclick="closeModal('importModal')">x</button>
+            </div>
+            <div class="modal-body">
+                <div class="export-options">
+                    <div class="export-option" onclick="document.getElementById('importFile').click()">
+                        <div class="export-option-icon">+</div>
+                        <div class="export-option-label">Upload File</div>
+                        <div class="export-option-desc">JSON, CSV, or TXT</div>
+                    </div>
+                    <div class="export-option" onclick="importFromClipboard()">
+                        <div class="export-option-icon">V</div>
+                        <div class="export-option-label">From Clipboard</div>
+                        <div class="export-option-desc">Paste directly</div>
+                    </div>
+                </div>
+                <input type="file" id="importFile" accept=".json,.csv,.txt" style="display:none" onchange="handleFileImport(event)">
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <h1>KQL IOC Query Generator</h1>
+                <p>Advanced Threat Hunting Tool - SOC L3 / Senior Analyst Edition</p>
+                <p style="font-size: 11px; font-style: italic; opacity: 0.7; margin-top: 5px;">Created by Moe Makka</p>
+            </div>
+            <div class="header-controls">
+                <button class="history-toggle" onclick="toggleHistoryPanel()">History</button>
+                <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn" title="Toggle Dark Mode">D</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Control Grid -->
+            <div class="control-grid">
+                <div class="control-group">
+                    <label for="queryType">Query Type:</label>
+                    <select id="queryType">
+                        <option value="sha256_presence">SHA256 - File Presence</option>
+                        <option value="sha256_execution">SHA256 - File Execution</option>
+                        <option value="sha256_dll">SHA256 - DLL Side Loading</option>
+                        <option value="sha1">SHA1 - File Presence</option>
+                        <option value="md5">MD5 - File Presence</option>
+                        <option value="fqdn">FQDN - Network Connections</option>
+                        <option value="ip">IP Address - Network Connections</option>
+                        <option value="url">URL - Network Connections</option>
+                        <option value="multi">Multi-Table Hunt</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="timeRange">Time Range:</label>
+                    <select id="timeRange">
+                        <option value="1d">Last 24 Hours</option>
+                        <option value="7d">Last 7 Days</option>
+                        <option value="30d">Last 30 Days</option>
+                        <option value="90d" selected>Last 90 Days</option>
+                        <option value="180d">Last 180 Days</option>
+                        <option value="365d">Last 365 Days</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="iocLimit">Max IOCs per Query:</label>
+                    <select id="iocLimit">
+                        <option value="100">100 (Fast)</option>
+                        <option value="250" selected>250 (Balanced)</option>
+                        <option value="500">500 (Large)</option>
+                        <option value="1000">1000 (Max)</option>
+                        <option value="0">No Limit (Caution)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Multi-table options -->
+            <div class="multi-table-options" id="multiTableOptions">
+                <h4>Select Tables to Query:</h4>
+                <div class="checkbox-grid">
+                    <label class="checkbox-item">
+                        <input type="checkbox" id="tbl_DeviceFileEvents" checked> DeviceFileEvents
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" id="tbl_DeviceProcessEvents" checked> DeviceProcessEvents
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" id="tbl_DeviceNetworkEvents" checked> DeviceNetworkEvents
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" id="tbl_DeviceImageLoadEvents"> DeviceImageLoadEvents
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" id="tbl_DeviceRegistryEvents"> DeviceRegistryEvents
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" id="tbl_EmailUrlInfo"> EmailUrlInfo
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" id="tbl_EmailAttachmentInfo"> EmailAttachmentInfo
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" id="tbl_UrlClickEvents"> UrlClickEvents
+                    </label>
+                </div>
+            </div>
+
+            <!-- Toolbar -->
+            <div class="toolbar">
+                <button class="toolbar-btn" onclick="refangIOCs()" title="Convert hxxp, [.], etc. to valid URLs">Refang IOCs</button>
+                <button class="toolbar-btn" onclick="defangIOCs()" title="Convert to safe format">Defang IOCs</button>
+                <div class="toolbar-separator"></div>
+                <button class="toolbar-btn" onclick="removeDuplicates()" title="Remove duplicate entries">Deduplicate</button>
+                <button class="toolbar-btn" onclick="sortIOCs()" title="Sort alphabetically">Sort</button>
+                <button class="toolbar-btn" onclick="validateIOCs()" title="Check for invalid entries">Validate</button>
+                <div class="toolbar-separator"></div>
+                <button class="toolbar-btn" onclick="openModal('importModal')">Import</button>
+                <button class="toolbar-btn" onclick="openModal('exportModal')">Export</button>
+            </div>
+
+            <div class="query-info" id="queryInfo">
+                Paste your IOCs below (one per line). The tool will automatically detect the type and format them for KQL.
+            </div>
+
+            <!-- Detection Banner -->
+            <div class="detection-banner" id="detectionBanner">
+                <h4>IOC Type Detected</h4>
+                <div class="detection-stats" id="detectionStats"></div>
+                <div class="detection-actions" id="detectionActions"></div>
+            </div>
+
+            <!-- Validation Panel -->
+            <div class="validation-panel" id="validationPanel">
+                <div class="validation-header">
+                    <h4>Validation Results</h4>
+                    <button class="toolbar-btn" onclick="hideValidationPanel()">x</button>
+                </div>
+                <div class="validation-list" id="validationList"></div>
+            </div>
+
+            <!-- IOC Input -->
+            <div class="input-section">
+                <label for="iocInput">Paste IOCs (one per line):</label>
+                <textarea id="iocInput" placeholder="Paste IOCs here - supports:
+- Hashes: SHA256, SHA1, MD5
+- Network: URLs, IPs, Domains (FQDNs)
+- Defanged formats: hxxp://, [.], [:]
+
+The tool will auto-detect and suggest the appropriate query type."></textarea>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-generate" onclick="generateQuery()">Generate KQL Query</button>
+                <button class="btn-copy" onclick="copyToClipboard()">Copy</button>
+                <button class="btn-secondary" onclick="copyAllSplitQueries()">Copy All Splits</button>
+                <button class="btn-clear" onclick="clearAll()">Clear</button>
+            </div>
+
+            <!-- Output Section -->
+            <div class="output-section">
+                <div class="stats" id="stats"></div>
+
+                <!-- Split Query Tabs -->
+                <div class="split-queries-container" id="splitQueriesContainer">
+                    <label>Query Parts (IOCs split across multiple queries):</label>
+                    <div class="split-query-tabs" id="splitQueryTabs"></div>
+                </div>
+
+                <label for="output">Generated KQL Query:</label>
+                <textarea id="output" readonly></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURATION & STATE
+        // ============================================
+
+        let currentTheme = localStorage.getItem('theme') || 'light';
+        let queryHistory = JSON.parse(localStorage.getItem('queryHistory') || '[]');
+        let splitQueries = [];
+        let currentSplitIndex = 0;
+        let processedIOCs = { original: [], cleaned: [], duplicatesRemoved: 0 };
+
+        // Apply saved theme
+        if (currentTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.getElementById('themeBtn').textContent = 'L';
+        }
+
+        // ============================================
+        // QUERY TEMPLATES
+        // ============================================
+
+        const queries = {
+            sha256_presence: {
+                info: "Hunts for file creation/modification events with specified SHA256 hashes",
+                table: "DeviceFileEvents",
+                field: "SHA256",
+                template: (timeRange) => `let ThreatHunt_SHA256 = dynamic([
+{IOCS}
+]);
+DeviceFileEvents
+| where Timestamp > ago(${timeRange})
+| where SHA256 in (ThreatHunt_SHA256)
+| project Timestamp, DeviceName, FileName, FolderPath, SHA256, FileSize, ActionType, InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName
+| summarize HitCount = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp), Devices = make_set(DeviceName), FilePaths = make_set(FolderPath), Actions = make_set(ActionType) by SHA256, FileName
+| order by HitCount desc`
+            },
+            sha256_execution: {
+                info: "Tracks process execution events for files with specified SHA256 hashes",
+                table: "DeviceProcessEvents",
+                field: "SHA256",
+                template: (timeRange) => `let ThreatHunt_SHA256 = dynamic([
+{IOCS}
+]);
+DeviceProcessEvents
+| where Timestamp > ago(${timeRange})
+| where SHA256 in (ThreatHunt_SHA256)
+| project Timestamp, DeviceName, FileName, FolderPath, SHA256, ProcessCommandLine, AccountName, InitiatingProcessFileName, InitiatingProcessCommandLine
+| summarize ExecutionCount = count(), FirstExec = min(Timestamp), LastExec = max(Timestamp), Devices = make_set(DeviceName), Users = make_set(AccountName), CommandLines = make_set(ProcessCommandLine) by SHA256, FileName
+| order by ExecutionCount desc`
+            },
+            sha256_dll: {
+                info: "Detects DLL side-loading attempts using specified SHA256 hashes",
+                table: "DeviceImageLoadEvents",
+                field: "SHA256",
+                template: (timeRange) => `let ThreatHunt_SHA256 = dynamic([
+{IOCS}
+]);
+DeviceImageLoadEvents
+| where Timestamp > ago(${timeRange})
+| where SHA256 in (ThreatHunt_SHA256)
+| project Timestamp, DeviceName, FileName, FolderPath, SHA256, InitiatingProcessFileName, InitiatingProcessCommandLine
+| summarize LoadCount = count(), Devices = make_set(DeviceName), LoadedBy = make_set(InitiatingProcessFileName) by SHA256, FileName
+| order by LoadCount desc`
+            },
+            sha1: {
+                info: "Hunts for file events using SHA1 hashes (legacy systems)",
+                table: "DeviceFileEvents",
+                field: "SHA1",
+                template: (timeRange) => `let ThreatHunt_SHA1 = dynamic([
+{IOCS}
+]);
+DeviceFileEvents
+| where Timestamp > ago(${timeRange})
+| where SHA1 in (ThreatHunt_SHA1)
+| project Timestamp, DeviceName, FileName, FolderPath, SHA1, FileSize, ActionType, InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName
+| summarize HitCount = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp), Devices = make_set(DeviceName), FilePaths = make_set(FolderPath), Actions = make_set(ActionType) by SHA1, FileName
+| order by HitCount desc`
+            },
+            md5: {
+                info: "Hunts for file events using MD5 hashes (legacy systems)",
+                table: "DeviceFileEvents",
+                field: "MD5",
+                template: (timeRange) => `let ThreatHunt_MD5 = dynamic([
+{IOCS}
+]);
+DeviceFileEvents
+| where Timestamp > ago(${timeRange})
+| where MD5 in (ThreatHunt_MD5)
+| project Timestamp, DeviceName, FileName, FolderPath, MD5, FileSize, ActionType, InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName
+| summarize HitCount = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp), Devices = make_set(DeviceName), FilePaths = make_set(FolderPath), Actions = make_set(ActionType) by MD5, FileName
+| order by HitCount desc`
+            },
+            fqdn: {
+                info: "Tracks network connections to specified domain names (FQDNs)",
+                table: "DeviceNetworkEvents",
+                field: "RemoteUrl",
+                template: (timeRange) => `let ThreatHunt_Domains = dynamic([
+{IOCS}
+]);
+DeviceNetworkEvents
+| where Timestamp > ago(${timeRange})
+| where RemoteUrl has_any (ThreatHunt_Domains)
+| project Timestamp, DeviceName, RemoteUrl, RemoteIP, RemotePort, InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName
+| summarize ConnectionCount = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp), Devices = make_set(DeviceName), Users = make_set(InitiatingProcessAccountName), Processes = make_set(InitiatingProcessFileName) by RemoteUrl, RemoteIP
+| order by ConnectionCount desc`
+            },
+            ip: {
+                info: "Tracks network connections to specified IP addresses",
+                table: "DeviceNetworkEvents",
+                field: "RemoteIP",
+                template: (timeRange) => `let ThreatHunt_IPs = dynamic([
+{IOCS}
+]);
+DeviceNetworkEvents
+| where Timestamp > ago(${timeRange})
+| where RemoteIP in (ThreatHunt_IPs)
+| summarize ConnectionCount = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp), Ports = make_set(RemotePort), Devices = make_set(DeviceName), Users = make_set(InitiatingProcessAccountName), Processes = make_set(InitiatingProcessFileName) by RemoteIP
+| extend DaysActive = datetime_diff('day', LastSeen, FirstSeen)
+| order by ConnectionCount desc`
+            },
+            url: {
+                info: "Tracks network connections to specified URLs (full paths)",
+                table: "DeviceNetworkEvents",
+                field: "RemoteUrl",
+                template: (timeRange) => `let ThreatHunt_URLs = dynamic([
+{IOCS}
+]);
+DeviceNetworkEvents
+| where Timestamp > ago(${timeRange})
+| where RemoteUrl has_any (ThreatHunt_URLs)
+| project Timestamp, DeviceName, RemoteUrl, RemoteIP, RemotePort, InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName
+| summarize ConnectionCount = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp), Devices = make_set(DeviceName), Users = make_set(InitiatingProcessAccountName), Processes = make_set(InitiatingProcessFileName) by RemoteUrl, RemoteIP
+| order by ConnectionCount desc`
+            },
+            multi: {
+                info: "Hunt across multiple tables simultaneously (select tables below)",
+                table: "Multiple",
+                field: "Multiple",
+                template: (timeRange) => generateMultiTableQuery(timeRange)
+            }
+        };
+
+        // IOC Detection Patterns
+        const iocPatterns = {
+            sha256: { regex: /^[a-fA-F0-9]{64}$/, label: 'SHA256', queryTypes: ['sha256_presence', 'sha256_execution', 'sha256_dll'] },
+            sha1: { regex: /^[a-fA-F0-9]{40}$/, label: 'SHA1', queryTypes: ['sha1'] },
+            md5: { regex: /^[a-fA-F0-9]{32}$/, label: 'MD5', queryTypes: ['md5'] },
+            url: { regex: /^(https?|hxxps?|smb|tcp|ftp):\/\/.+/i, label: 'URL', queryTypes: ['url'] },
+            ip: { regex: /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/, label: 'IP Address', queryTypes: ['ip'] },
+            ipDefanged: { regex: /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\[\.\]){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/, label: 'IP (Defanged)', queryTypes: ['ip'] },
+            fqdn: { regex: /^(?!.*:\/\/)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/, label: 'FQDN', queryTypes: ['fqdn'] },
+            fqdnDefanged: { regex: /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\[\.\])+[a-zA-Z]{2,}$/, label: 'FQDN (Defanged)', queryTypes: ['fqdn'] }
+        };
+
+        const queryTypeNames = {
+            'sha256_presence': 'SHA256 - File Presence',
+            'sha256_execution': 'SHA256 - File Execution',
+            'sha256_dll': 'SHA256 - DLL Side Loading',
+            'sha1': 'SHA1 - File Presence',
+            'md5': 'MD5 - File Presence',
+            'fqdn': 'FQDN - Network Connections',
+            'ip': 'IP Address - Network Connections',
+            'url': 'URL - Network Connections',
+            'multi': 'Multi-Table Hunt'
+        };
+
+        // ============================================
+        // EVENT LISTENERS
+        // ============================================
+
+        document.getElementById('queryType').addEventListener('change', function() {
+            updateQueryInfo();
+            const multiOpts = document.getElementById('multiTableOptions');
+            multiOpts.classList.toggle('show', this.value === 'multi');
+        });
+
+        document.getElementById('iocInput').addEventListener('input', debounce(detectIOCType, 400));
+        document.getElementById('timeRange').addEventListener('change', updateQueryInfo);
+
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func(...args), wait);
+            };
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification ' + type;
+            notification.classList.add('show');
+            setTimeout(() => notification.classList.remove('show'), 2500);
+        }
+
+        function updateQueryInfo() {
+            const queryType = document.getElementById('queryType').value;
+            const timeRange = document.getElementById('timeRange').value;
+            const info = queries[queryType]?.info || '';
+            document.getElementById('queryInfo').textContent = `${info} | Time Range: ${timeRange}`;
+        }
+
+        // ============================================
+        // THEME TOGGLE
+        // ============================================
+
+        function toggleTheme() {
+            currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', currentTheme === 'dark' ? 'dark' : '');
+            document.getElementById('themeBtn').textContent = currentTheme === 'dark' ? 'L' : 'D';
+            localStorage.setItem('theme', currentTheme);
+        }
+
+        // ============================================
+        // DEFANG / REFANG
+        // ============================================
+
+        function refangIOCs() {
+            const input = document.getElementById('iocInput');
+            let text = input.value;
+
+            // Refang common patterns
+            text = text.replace(/hxxps?/gi, match => match.toLowerCase().replace('xx', 'tt'));
+            text = text.replace(/\[\.\]/g, '.');
+            text = text.replace(/\[:\]/g, ':');
+            text = text.replace(/\[@\]/g, '@');
+            text = text.replace(/\[\/\]/g, '/');
+            text = text.replace(/\(\.\)/g, '.');
+            text = text.replace(/\{dot\}/gi, '.');
+            text = text.replace(/\s+dot\s+/gi, '.');
+
+            input.value = text;
+            showNotification('IOCs refanged successfully');
+            detectIOCType();
+        }
+
+        function defangIOCs() {
+            const input = document.getElementById('iocInput');
+            let text = input.value;
+
+            // Defang URLs and IPs
+            text = text.replace(/https?/gi, match => match.replace(/tt/i, 'xx'));
+            text = text.replace(/\./g, '[.]');
+            text = text.replace(/:\/\//g, '[://]');
+
+            input.value = text;
+            showNotification('IOCs defanged successfully');
+            detectIOCType();
+        }
+
+        // ============================================
+        // DUPLICATE REMOVAL & SORTING
+        // ============================================
+
+        function removeDuplicates() {
+            const input = document.getElementById('iocInput');
+            const lines = input.value.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            const uniqueLines = [...new Set(lines)];
+            const removed = lines.length - uniqueLines.length;
+
+            input.value = uniqueLines.join('\n');
+            processedIOCs.duplicatesRemoved = removed;
+
+            showNotification(`Removed ${removed} duplicate${removed !== 1 ? 's' : ''}`);
+            detectIOCType();
+        }
+
+        function sortIOCs() {
+            const input = document.getElementById('iocInput');
+            const lines = input.value.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            lines.sort((a, b) => a.localeCompare(b));
+            input.value = lines.join('\n');
+            showNotification('IOCs sorted alphabetically');
+        }
+
+        // ============================================
+        // VALIDATION
+        // ============================================
+
+        function validateIOCs() {
+            const input = document.getElementById('iocInput').value.trim();
+            if (!input) {
+                showNotification('No IOCs to validate', 'warning');
+                return;
+            }
+
+            const lines = input.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            const issues = [];
+
+            lines.forEach((line, index) => {
+                // Check for private IPs
+                if (/^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|127\.)/.test(line)) {
+                    issues.push({ line: index + 1, ioc: line, type: 'warning', message: 'Private/localhost IP address' });
+                }
+
+                // Check for very short entries
+                if (line.length < 5) {
+                    issues.push({ line: index + 1, ioc: line, type: 'warning', message: 'Suspiciously short entry' });
+                }
+
+                // Check for malformed hashes
+                if (/^[a-fA-F0-9]+$/.test(line)) {
+                    if (![32, 40, 64].includes(line.length)) {
+                        issues.push({ line: index + 1, ioc: line, type: 'error', message: `Invalid hash length (${line.length} chars)` });
+                    }
+                }
+
+                // Check for spaces in URLs
+                if (line.includes(' ') && line.includes('://')) {
+                    issues.push({ line: index + 1, ioc: line, type: 'error', message: 'URL contains spaces' });
+                }
+
+                // Check for common TLDs that might indicate test data
+                if (/\.(test|local|localhost|example|invalid)$/i.test(line)) {
+                    issues.push({ line: index + 1, ioc: line, type: 'info', message: 'Test/example domain detected' });
+                }
+            });
+
+            const panel = document.getElementById('validationPanel');
+            const list = document.getElementById('validationList');
+
+            if (issues.length === 0) {
+                list.innerHTML = '<div class="validation-item info">All IOCs passed validation checks</div>';
+            } else {
+                list.innerHTML = issues.map(i =>
+                    `<div class="validation-item ${i.type}">
+                        <strong>Line ${i.line}:</strong> ${i.message} - <code>${i.ioc.substring(0, 50)}${i.ioc.length > 50 ? '...' : ''}</code>
+                    </div>`
+                ).join('');
+            }
+
+            panel.classList.add('show');
+            showNotification(`Validation complete: ${issues.length} issue${issues.length !== 1 ? 's' : ''} found`);
+        }
+
+        function hideValidationPanel() {
+            document.getElementById('validationPanel').classList.remove('show');
+        }
+
+        // ============================================
+        // IOC TYPE DETECTION
+        // ============================================
+
+        function detectIOCType() {
+            const iocInput = document.getElementById('iocInput').value.trim();
+            const banner = document.getElementById('detectionBanner');
+            const statsDiv = document.getElementById('detectionStats');
+            const actionsDiv = document.getElementById('detectionActions');
+
+            if (!iocInput) {
+                banner.classList.remove('show');
+                return;
+            }
+
+            const iocs = iocInput.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            if (iocs.length === 0) {
+                banner.classList.remove('show');
+                return;
+            }
+
+            const typeCounts = {};
+            let unrecognized = 0;
+            let defangedCount = 0;
+            let duplicates = iocs.length - new Set(iocs).size;
+
+            iocs.forEach(ioc => {
+                let matched = false;
+                for (const [type, pattern] of Object.entries(iocPatterns)) {
+                    if (pattern.regex.test(ioc)) {
+                        typeCounts[type] = (typeCounts[type] || 0) + 1;
+                        if (type.includes('Defanged')) defangedCount++;
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched) unrecognized++;
+            });
+
+            if (Object.keys(typeCounts).length === 0) {
+                banner.classList.remove('show');
+                return;
+            }
+
+            const sortedTypes = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]);
+            const dominantType = sortedTypes[0][0].replace('Defanged', '').replace('ip', 'ip');
+
+            // Build stats chips
+            let statsHTML = sortedTypes.map(([type, count], i) =>
+                `<span class="detection-chip ${i === 0 ? 'primary' : ''}">${iocPatterns[type].label}: ${count}</span>`
+            ).join('');
+
+            if (duplicates > 0) {
+                statsHTML += `<span class="detection-chip warning">Duplicates: ${duplicates}</span>`;
+            }
+            if (defangedCount > 0) {
+                statsHTML += `<span class="detection-chip info">Defanged: ${defangedCount}</span>`;
+            }
+            if (unrecognized > 0) {
+                statsHTML += `<span class="detection-chip">Unrecognized: ${unrecognized}</span>`;
+            }
+            statsDiv.innerHTML = statsHTML;
+
+            // Build action buttons
+            const baseType = dominantType.replace('Defanged', '');
+            const suggestedQueries = iocPatterns[baseType]?.queryTypes || iocPatterns[dominantType]?.queryTypes || [];
+
+            let actionsHTML = suggestedQueries.map((qt, i) =>
+                `<button class="btn-suggest ${i > 0 ? 'secondary' : ''}" onclick="applyQueryType('${qt}')">${queryTypeNames[qt]}</button>`
+            ).join('');
+
+            if (defangedCount > 0) {
+                actionsHTML += `<button class="btn-suggest secondary" onclick="refangIOCs()">Refang All</button>`;
+            }
+            if (duplicates > 0) {
+                actionsHTML += `<button class="btn-suggest secondary" onclick="removeDuplicates()">Remove Duplicates</button>`;
+            }
+            actionsDiv.innerHTML = actionsHTML;
+
+            banner.classList.add('show');
+
+            // Update banner color based on match
+            const currentSelection = document.getElementById('queryType').value;
+            if (!suggestedQueries.includes(currentSelection) && currentSelection !== 'multi') {
+                banner.querySelector('h4').textContent = 'IOC Type Mismatch - Click to fix:';
+                banner.style.borderColor = '#ff4444';
+                banner.style.background = 'linear-gradient(135deg, #fff5f5 0%, #ffe5e5 100%)';
+            } else {
+                banner.querySelector('h4').textContent = 'IOC Type Detected:';
+                banner.style.borderColor = '#00d26a';
+                banner.style.background = 'linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%)';
+            }
+        }
+
+        function applyQueryType(queryType) {
+            document.getElementById('queryType').value = queryType;
+            updateQueryInfo();
+
+            const banner = document.getElementById('detectionBanner');
+            banner.querySelector('h4').textContent = 'Query type updated!';
+            banner.style.borderColor = '#00d26a';
+            banner.style.background = 'linear-gradient(135deg, #e8ffe8 0%, #d0ffd0 100%)';
+
+            document.getElementById('multiTableOptions').classList.remove('show');
+            showNotification(`Query type set to: ${queryTypeNames[queryType]}`);
+        }
+
+        // ============================================
+        // MULTI-TABLE QUERY GENERATION
+        // ============================================
+
+        function generateMultiTableQuery(timeRange) {
+            const tables = [];
+            if (document.getElementById('tbl_DeviceFileEvents').checked) tables.push('DeviceFileEvents');
+            if (document.getElementById('tbl_DeviceProcessEvents').checked) tables.push('DeviceProcessEvents');
+            if (document.getElementById('tbl_DeviceNetworkEvents').checked) tables.push('DeviceNetworkEvents');
+            if (document.getElementById('tbl_DeviceImageLoadEvents').checked) tables.push('DeviceImageLoadEvents');
+            if (document.getElementById('tbl_DeviceRegistryEvents').checked) tables.push('DeviceRegistryEvents');
+            if (document.getElementById('tbl_EmailUrlInfo').checked) tables.push('EmailUrlInfo');
+            if (document.getElementById('tbl_EmailAttachmentInfo').checked) tables.push('EmailAttachmentInfo');
+            if (document.getElementById('tbl_UrlClickEvents').checked) tables.push('UrlClickEvents');
+
+            if (tables.length === 0) {
+                return '// Please select at least one table';
+            }
+
+            let query = `// Multi-Table Threat Hunt
+// Time Range: ${timeRange}
+// Tables: ${tables.join(', ')}
+
+let ThreatHunt_IOCs = dynamic([
+{IOCS}
+]);
+
+`;
+            tables.forEach((table, i) => {
+                query += `let ${table}_Results = ${table}
+| where Timestamp > ago(${timeRange})
+| where SHA256 in (ThreatHunt_IOCs) or SHA1 in (ThreatHunt_IOCs) or MD5 in (ThreatHunt_IOCs) or RemoteUrl has_any (ThreatHunt_IOCs) or RemoteIP in (ThreatHunt_IOCs)
+| extend SourceTable = "${table}"
+| project Timestamp, DeviceName, SourceTable, FileName, FolderPath, SHA256, SHA1, MD5, RemoteUrl, RemoteIP;
+`;
+            });
+
+            query += `\nunion ${tables.map(t => t + '_Results').join(', ')}
+| summarize HitCount = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp), Tables = make_set(SourceTable), Devices = make_set(DeviceName) by coalesce(SHA256, SHA1, MD5, RemoteUrl, RemoteIP)
+| order by HitCount desc`;
+
+            return query;
+        }
+
+        // ============================================
+        // QUERY GENERATION
+        // ============================================
+
+        function generateQuery() {
+            const queryType = document.getElementById('queryType').value;
+            const timeRange = document.getElementById('timeRange').value;
+            const iocLimit = parseInt(document.getElementById('iocLimit').value) || 0;
+            let iocInput = document.getElementById('iocInput').value.trim();
+
+            if (!iocInput) {
+                showNotification('Please paste some IOCs first!', 'warning');
+                return;
+            }
+
+            // Auto-refang if defanged IOCs detected
+            if (/hxxp|[\[\(]\.[\]\)]/.test(iocInput)) {
+                iocInput = iocInput.replace(/hxxps?/gi, m => m.toLowerCase().replace('xx', 'tt'));
+                iocInput = iocInput.replace(/\[\.\]/g, '.').replace(/\(\.\)/g, '.');
+                iocInput = iocInput.replace(/\[\:\]/g, ':');
+            }
+
+            let iocs = iocInput.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+            // Remove duplicates automatically
+            const originalCount = iocs.length;
+            iocs = [...new Set(iocs)];
+            const duplicatesRemoved = originalCount - iocs.length;
+
+            if (iocs.length === 0) {
+                showNotification('No valid IOCs found!', 'warning');
+                return;
+            }
+
+            // Handle IOC splitting
+            splitQueries = [];
+            if (iocLimit > 0 && iocs.length > iocLimit) {
+                for (let i = 0; i < iocs.length; i += iocLimit) {
+                    const chunk = iocs.slice(i, i + iocLimit);
+                    splitQueries.push(generateSingleQuery(chunk, queryType, timeRange, i / iocLimit + 1));
+                }
+                showSplitQueryTabs();
+                document.getElementById('output').value = splitQueries[0];
+                currentSplitIndex = 0;
+            } else {
+                splitQueries = [generateSingleQuery(iocs, queryType, timeRange)];
+                document.getElementById('output').value = splitQueries[0];
+                document.getElementById('splitQueriesContainer').classList.remove('show');
+            }
+
+            // Update stats
+            const statsDiv = document.getElementById('stats');
+            statsDiv.innerHTML = `
+                <strong>Query Generated Successfully!</strong>
+                <div class="stats-grid">
+                    <div class="stat-item"><div class="label">IOCs Processed</div><div class="value">${iocs.length}</div></div>
+                    <div class="stat-item"><div class="label">Duplicates Removed</div><div class="value">${duplicatesRemoved}</div></div>
+                    <div class="stat-item"><div class="label">Query Parts</div><div class="value">${splitQueries.length}</div></div>
+                    <div class="stat-item"><div class="label">Time Range</div><div class="value">${timeRange}</div></div>
+                    <div class="stat-item"><div class="label">Query Type</div><div class="value">${queryTypeNames[queryType]}</div></div>
+                </div>
+            `;
+            statsDiv.classList.add('show');
+
+            // Save to history
+            saveToHistory(queryType, timeRange, iocs.length, splitQueries.length);
+
+            document.getElementById('output').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function generateSingleQuery(iocs, queryType, timeRange, partNumber = null) {
+            const formattedIOCs = iocs.map((ioc, i) =>
+                `    "${ioc}"${i < iocs.length - 1 ? ',' : ''}`
+            ).join('\n');
+
+            let template = queries[queryType].template(timeRange);
+            let query = template.replace('{IOCS}', formattedIOCs);
+
+            if (partNumber) {
+                query = `// Query Part ${partNumber} of ${Math.ceil(processedIOCs.cleaned?.length / parseInt(document.getElementById('iocLimit').value) || 1)}\n` + query;
+            }
+
+            return query;
+        }
+
+        function showSplitQueryTabs() {
+            const container = document.getElementById('splitQueriesContainer');
+            const tabs = document.getElementById('splitQueryTabs');
+
+            tabs.innerHTML = splitQueries.map((_, i) =>
+                `<button class="split-query-tab ${i === 0 ? 'active' : ''}" onclick="showSplitQuery(${i})">Part ${i + 1}</button>`
+            ).join('');
+
+            container.classList.add('show');
+        }
+
+        function showSplitQuery(index) {
+            currentSplitIndex = index;
+            document.getElementById('output').value = splitQueries[index];
+
+            document.querySelectorAll('.split-query-tab').forEach((tab, i) => {
+                tab.classList.toggle('active', i === index);
+            });
+        }
+
+        // ============================================
+        // COPY FUNCTIONS
+        // ============================================
+
+        function copyToClipboard() {
+            const output = document.getElementById('output');
+            if (!output.value) {
+                showNotification('Generate a query first!', 'warning');
+                return;
+            }
+
+            navigator.clipboard.writeText(output.value).then(() => {
+                showNotification('Query copied to clipboard!');
+            }).catch(() => {
+                output.select();
+                document.execCommand('copy');
+                showNotification('Query copied to clipboard!');
+            });
+        }
+
+        function copyAllSplitQueries() {
+            if (splitQueries.length === 0) {
+                showNotification('Generate queries first!', 'warning');
+                return;
+            }
+
+            const allQueries = splitQueries.join('\n\n// ========== NEXT QUERY ==========\n\n');
+            navigator.clipboard.writeText(allQueries).then(() => {
+                showNotification(`All ${splitQueries.length} query parts copied!`);
+            });
+        }
+
+        // ============================================
+        // EXPORT / IMPORT
+        // ============================================
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('show');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+
+        function exportIOCs(format) {
+            const iocs = document.getElementById('iocInput').value.trim().split('\n').filter(l => l.trim());
+
+            if (iocs.length === 0) {
+                showNotification('No IOCs to export', 'warning');
+                return;
+            }
+
+            let content, filename, mimeType;
+            const timestamp = new Date().toISOString().slice(0, 10);
+
+            switch (format) {
+                case 'json':
+                    content = JSON.stringify({
+                        exportDate: new Date().toISOString(),
+                        count: iocs.length,
+                        queryType: document.getElementById('queryType').value,
+                        iocs: iocs
+                    }, null, 2);
+                    filename = `iocs_export_${timestamp}.json`;
+                    mimeType = 'application/json';
+                    break;
+
+                case 'csv':
+                    content = 'ioc,type,added_date\n' + iocs.map(ioc => {
+                        const type = detectSingleIOCType(ioc);
+                        return `"${ioc}","${type}","${timestamp}"`;
+                    }).join('\n');
+                    filename = `iocs_export_${timestamp}.csv`;
+                    mimeType = 'text/csv';
+                    break;
+
+                case 'txt':
+                    content = iocs.join('\n');
+                    filename = `iocs_export_${timestamp}.txt`;
+                    mimeType = 'text/plain';
+                    break;
+
+                case 'stix':
+                    content = generateSTIX(iocs);
+                    filename = `iocs_export_${timestamp}.stix.json`;
+                    mimeType = 'application/json';
+                    break;
+            }
+
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            closeModal('exportModal');
+            showNotification(`Exported ${iocs.length} IOCs as ${format.toUpperCase()}`);
+        }
+
+        function detectSingleIOCType(ioc) {
+            for (const [type, pattern] of Object.entries(iocPatterns)) {
+                if (pattern.regex.test(ioc)) return pattern.label;
+            }
+            return 'Unknown';
+        }
+
+        function generateSTIX(iocs) {
+            const stixBundle = {
+                type: "bundle",
+                id: `bundle--${crypto.randomUUID()}`,
+                objects: []
+            };
+
+            iocs.forEach(ioc => {
+                const type = detectSingleIOCType(ioc);
+                let stixType, pattern;
+
+                if (type.includes('SHA256')) {
+                    stixType = 'file';
+                    pattern = `[file:hashes.'SHA-256' = '${ioc}']`;
+                } else if (type.includes('SHA1')) {
+                    stixType = 'file';
+                    pattern = `[file:hashes.'SHA-1' = '${ioc}']`;
+                } else if (type.includes('MD5')) {
+                    stixType = 'file';
+                    pattern = `[file:hashes.MD5 = '${ioc}']`;
+                } else if (type.includes('URL')) {
+                    stixType = 'url';
+                    pattern = `[url:value = '${ioc}']`;
+                } else if (type.includes('IP')) {
+                    stixType = 'ipv4-addr';
+                    pattern = `[ipv4-addr:value = '${ioc}']`;
+                } else if (type.includes('FQDN')) {
+                    stixType = 'domain-name';
+                    pattern = `[domain-name:value = '${ioc}']`;
+                } else {
+                    return;
+                }
+
+                stixBundle.objects.push({
+                    type: "indicator",
+                    spec_version: "2.1",
+                    id: `indicator--${crypto.randomUUID()}`,
+                    created: new Date().toISOString(),
+                    modified: new Date().toISOString(),
+                    pattern: pattern,
+                    pattern_type: "stix",
+                    valid_from: new Date().toISOString()
+                });
+            });
+
+            return JSON.stringify(stixBundle, null, 2);
+        }
+
+        function handleFileImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                let iocs = [];
+                const content = e.target.result;
+
+                if (file.name.endsWith('.json')) {
+                    try {
+                        const data = JSON.parse(content);
+                        iocs = data.iocs || data.indicators || Object.values(data).flat();
+                    } catch {
+                        showNotification('Invalid JSON file', 'error');
+                        return;
+                    }
+                } else if (file.name.endsWith('.csv')) {
+                    const lines = content.split('\n').slice(1); // Skip header
+                    iocs = lines.map(l => l.split(',')[0].replace(/"/g, '').trim()).filter(l => l);
+                } else {
+                    iocs = content.split('\n').map(l => l.trim()).filter(l => l);
+                }
+
+                document.getElementById('iocInput').value = iocs.join('\n');
+                closeModal('importModal');
+                showNotification(`Imported ${iocs.length} IOCs`);
+                detectIOCType();
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        async function importFromClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                document.getElementById('iocInput').value = text;
+                closeModal('importModal');
+                showNotification('Imported from clipboard');
+                detectIOCType();
+            } catch {
+                showNotification('Could not read clipboard', 'error');
+            }
+        }
+
+        // ============================================
+        // HISTORY MANAGEMENT
+        // ============================================
+
+        function toggleHistoryPanel() {
+            document.getElementById('historyPanel').classList.toggle('open');
+            renderHistory();
+        }
+
+        function saveToHistory(queryType, timeRange, iocCount, queryParts) {
+            const entry = {
+                id: Date.now(),
+                queryType,
+                timeRange,
+                iocCount,
+                queryParts,
+                timestamp: new Date().toISOString(),
+                queries: splitQueries
+            };
+
+            queryHistory.unshift(entry);
+            if (queryHistory.length > 20) queryHistory.pop();
+            localStorage.setItem('queryHistory', JSON.stringify(queryHistory));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const content = document.getElementById('historyContent');
+
+            if (queryHistory.length === 0) {
+                content.innerHTML = '<div class="history-empty">No queries generated yet</div>';
+                return;
+            }
+
+            content.innerHTML = queryHistory.map(entry => `
+                <div class="history-item" onclick="loadFromHistory('${entry.id}')">
+                    <div class="history-item-header">
+                        <span class="history-item-type">${queryTypeNames[entry.queryType]}</span>
+                        <span class="history-item-time">${new Date(entry.timestamp).toLocaleString()}</span>
+                    </div>
+                    <div class="history-item-stats">
+                        ${entry.iocCount} IOCs | ${entry.timeRange} | ${entry.queryParts} part${entry.queryParts > 1 ? 's' : ''}
+                    </div>
+                    <div class="history-item-actions">
+                        <button class="toolbar-btn" onclick="event.stopPropagation(); deleteFromHistory('${entry.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadFromHistory(id) {
+            const entry = queryHistory.find(e => e.id == id);
+            if (!entry) return;
+
+            splitQueries = entry.queries;
+            document.getElementById('output').value = splitQueries[0];
+            document.getElementById('queryType').value = entry.queryType;
+            document.getElementById('timeRange').value = entry.timeRange;
+            updateQueryInfo();
+
+            if (splitQueries.length > 1) {
+                showSplitQueryTabs();
+            } else {
+                document.getElementById('splitQueriesContainer').classList.remove('show');
+            }
+
+            toggleHistoryPanel();
+            showNotification('Query loaded from history');
+        }
+
+        function deleteFromHistory(id) {
+            queryHistory = queryHistory.filter(e => e.id != id);
+            localStorage.setItem('queryHistory', JSON.stringify(queryHistory));
+            renderHistory();
+            showNotification('Deleted from history');
+        }
+
+        // ============================================
+        // CLEAR
+        // ============================================
+
+        function clearAll() {
+            if (confirm('Clear all inputs and outputs?')) {
+                document.getElementById('iocInput').value = '';
+                document.getElementById('output').value = '';
+                document.getElementById('stats').classList.remove('show');
+                document.getElementById('detectionBanner').classList.remove('show');
+                document.getElementById('validationPanel').classList.remove('show');
+                document.getElementById('splitQueriesContainer').classList.remove('show');
+                splitQueries = [];
+            }
+        }
+
+        // Initialize
+        updateQueryInfo();
+        renderHistory();
+    </script>
+</body>
+</html>
